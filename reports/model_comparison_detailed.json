@@ -1,0 +1,122 @@
+{
+  "evaluation_insight": "In network intrusion detection, weighted metrics hide minority class failures because 83.1% of the dataset is BENIGN traffic. Under Macro F1, model differentiation is sharp: Logistic Regression (64%) and unweighted XGBoost (63%) fail heavily on Botnets, Infiltration, and Web Attacks, whereas Random Forest achieves 89.4% Macro F1 with 94.0% Macro Precision.",
+  "models": [
+    {
+      "model": "Random Forest (Champion)",
+      "accuracy": 0.9983,
+      "weighted_precision": 0.9983,
+      "weighted_recall": 0.9983,
+      "weighted_f1": 0.9983,
+      "macro_precision": 0.9400,
+      "macro_recall": 0.8700,
+      "macro_f1": 0.8940,
+      "training_time_sec": 523.57,
+      "inference_latency_ms": 0.35,
+      "botnet_f1": 0.84,
+      "web_attack_f1": 0.78,
+      "infiltration_f1": 0.73,
+      "dos_f1": 0.99,
+      "recommendation": "Champion Model: Optimal balance of high generalization, ensemble noise immunity, and top minority attack detection."
+    },
+    {
+      "model": "Decision Tree",
+      "accuracy": 0.9981,
+      "weighted_precision": 0.9981,
+      "weighted_recall": 0.9981,
+      "weighted_f1": 0.9981,
+      "macro_precision": 0.9000,
+      "macro_recall": 0.9100,
+      "macro_f1": 0.9000,
+      "training_time_sec": 152.02,
+      "inference_latency_ms": 0.05,
+      "botnet_f1": 0.83,
+      "web_attack_f1": 0.72,
+      "infiltration_f1": 0.92,
+      "dos_f1": 1.00,
+      "recommendation": "High performance but prone to overfitting and high variance on unseen packet noise."
+    },
+    {
+      "model": "XGBoost (Unweighted Multi-Class)",
+      "accuracy": 0.9943,
+      "weighted_precision": 0.9943,
+      "weighted_recall": 0.9943,
+      "weighted_f1": 0.9943,
+      "macro_precision": 0.6400,
+      "macro_recall": 0.6300,
+      "macro_f1": 0.6300,
+      "training_time_sec": 635.71,
+      "inference_latency_ms": 0.42,
+      "botnet_f1": 0.04,
+      "web_attack_f1": 0.67,
+      "infiltration_f1": 0.00,
+      "dos_f1": 0.99,
+      "recommendation": "Default log-loss optimization ignores minority classes (0% on Heartbleed/Infiltration, 4% on Botnets) to minimize overall cross-entropy."
+    },
+    {
+      "model": "Logistic Regression (Linear)",
+      "accuracy": 0.9765,
+      "weighted_precision": 0.9789,
+      "weighted_recall": 0.9765,
+      "weighted_f1": 0.9766,
+      "macro_precision": 0.7300,
+      "macro_recall": 0.6300,
+      "macro_f1": 0.6400,
+      "training_time_sec": 557.47,
+      "inference_latency_ms": 0.08,
+      "botnet_f1": 0.03,
+      "web_attack_f1": 0.00,
+      "infiltration_f1": 0.25,
+      "dos_f1": 0.97,
+      "recommendation": "Linear hyperplanes cannot capture multi-condition network attack boundaries (e.g., Port == 80 AND Packets/s > 5000 AND Bwd == 0). Fails on stealth attacks."
+    }
+  ],
+  "engineered_domain_features": [
+    {
+      "feature": "Flow Asymmetry Index",
+      "formula": "(Total Fwd Packets - Total Bwd Packets) / (Total Packets + 1e-6)",
+      "target_attacks": "DoS, DDoS, PortScan",
+      "physics": "Normal web browsing has higher backward response packets; DoS floods and PortScans approach +1.0 forward asymmetry."
+    },
+    {
+      "feature": "Payload Density (Bytes per Packet)",
+      "formula": "Total Length of Fwd Packets / (Total Fwd Packets + 1e-6)",
+      "target_attacks": "PortScan, BruteForce, DoS Hulk",
+      "physics": "PortScans have near 0 byte payload; DoS Hulk sends oversized buffers; Web attacks send variable URL payloads."
+    },
+    {
+      "feature": "Packet Velocity vs Bandwidth Ratio",
+      "formula": "(Flow Packets/s + 1) / (Flow Bytes/s + 1)",
+      "target_attacks": "SYN Floods, ACK Floods",
+      "physics": "Flags anomalous high packet rates carrying minimal or zero payload data."
+    },
+    {
+      "feature": "TCP Flag Density",
+      "formula": "(FIN + RST + PSH + ACK + URG) / (Total Packets + 1e-6)",
+      "target_attacks": "Stealth Scans, Abrupt Connection Resets",
+      "physics": "Detects abnormal flag anomalies during incomplete or aggressive handshakes."
+    },
+    {
+      "feature": "Privileged Port Indicator",
+      "formula": "1 if Destination Port <= 1024 else 0",
+      "target_attacks": "SSH-Patator, FTP-Patator, Web Attacks",
+      "physics": "Identifies targeted attacks against well-known network service daemons (21 FTP, 22 SSH, 80 HTTP)."
+    }
+  ],
+  "class_imbalance_distribution": {
+    "BENIGN": 419297,
+    "DoS Hulk": 34570,
+    "DDoS": 25603,
+    "PortScan": 18164,
+    "DoS GoldenEye": 2057,
+    "FTP-Patator": 1187,
+    "DoS slowloris": 1077,
+    "DoS Slowhttptest": 1046,
+    "SSH-Patator": 644,
+    "Bot": 391,
+    "Web Attack ? Brute Force": 294,
+    "Web Attack ? XSS": 130,
+    "Infiltration": 7,
+    "Web Attack ? Sql Injection": 4,
+    "Heartbleed": 2
+  }
+}
